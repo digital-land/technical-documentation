@@ -248,3 +248,7 @@ Maps public-facing specification column names to internal ones. This is designed
 Important fields:
 - `field` \- the public-facing column name submitted by providers
 - `replacement-field` \- the internal field name used by the pipeline
+
+## [pipeline/dataset](https://github.com/digital-land/config/blob/main/pipeline/dataset.csv)
+
+This file is used in each collection

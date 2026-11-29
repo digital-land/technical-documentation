@@ -47,13 +47,19 @@ Check that this has created the following files and that only the headers are in
 
 &nbsp;
 
-### 3. Update Specification & Provision Rule
+### 3. Set the dataset's Airflow environment 
 
-Once you are ready to add the data, make the following changes in the update the collection name for the dataset in the [specification](https://github.com/digital-land/specification) repository. 
+Add a row for the dataset to pipeline/dataset.csv in the config repo:
 
-* Navigate to specification -> content -> dataset, locate the .md file corresponding to the dataset being added, and insert the relevant collection name. This step ensures that the DAG for this collection is created in Airflow.
-* Also check the `environment` field in the same .md file. This controls which Airflow environments the collection DAG will be created in. For most datasets this should be set to `production`, which makes the DAG available in all environments. If you want the collection to be visible only in development or staging initially (e.g. while testing a new feed), set it to the appropriate environment value.
-* Navigate to the [provision-rule.csv](https://github.com/digital-land/specification/blob/main/content/provision-rule.csv) and create a rule for the new dataset and any organisations that may provide this data. If you are unsure on what fields to add to the provision-rule, please speak with the Data Manager.
+dataset,environment
+my-new-dataset,production
+environment controls which Airflow environments build the dataset:
+
+production: development, staging and production
+staging: development and staging only
+development: development only
+blank: not built anywhere
+The dataset's .md file in the specification no longer holds this value. The file is copied to S3 for every environment by the evening config pipeline once it is merged to main. A dataset with no row in this file isn't built in any environment.
  
 &nbsp;
 
