@@ -50,6 +50,25 @@ Compares entity counts between the Platform and dataset_resource data for ODP da
 
 ---
 
+### distant_geometry_facts.py
+
+Lists geometry facts that are far from their entity's current geometry because of a redirect or lookup on our side, so the config can be fixed. Facts that are far away because of the publisher's own data, such as corrected coordinates or a reused reference, are left out.
+
+**What it does:**
+
+- Downloads each geography dataset's sqlite file in turn, skipping files over 2,500 MB. That currently leaves out flood-risk-zone, listed-building-outline, scheduled-monument, tree and tree-preservation-zone
+- Flags a geometry or point fact as distant when its centroid is more than 2 km from the centroid of the entity's current geometry, and more than 10 times the size of that geometry (the square root of its area), so large shapes aren't flagged just because their boundary was redrawn
+- Finds the source rows that supplied each distant fact, with the publisher, collection dates and endpoint from the collection's `resource.csv` and `endpoint.csv`
+- Works out how each source record reached the entity from the collection's `lookup.csv` and `old-entity.csv`, resolving lookups the same way the pipeline does:
+    - `redirect`: the record's lookup points at another entity, which is redirected to this one
+    - `lookup-to-another-publishers-entity`: the lookup puts another publisher's record, with a clearly different name, straight onto this entity
+- Gives one row per entity and source record, with a `suggested_action` naming the redirect or lookup row to check
+- Sorts records that are still being published first, because they come back on every rebuild until the config is fixed
+
+**Output:** [`distant_geometry_facts.csv`](https://files.planning.data.gov.uk/reporting/distant_geometry_facts.csv)
+
+---
+
 ### documentation_url_tasks.py
 
 Reports live endpoints that are no longer linked from their documentation page, with guidance that can be forwarded to the LPA.
@@ -109,6 +128,25 @@ Reports on endpoints missing a documentation URL, with summary statistics printe
 - Saves all endpoint rows, with the missing-documentation flag, to CSV
 
 **Output:** [`all_endpoints_and_documentation_urls.csv`](https://files.planning.data.gov.uk/reporting/all_endpoints_and_documentation_urls.csv)
+
+---
+
+### entities_conflicting_organisations.py
+
+Flags entities with facts from two or more active LPAs. These usually come from our own config rather than the LPAs' data, such as a source registered to the wrong organisation or a redirect joining two LPAs' entities.
+
+**What it does:**
+
+- Compares active LPAs only (anything with a `local_planning_authority` code, including national parks). Organisations with an `end_date` are ignored, so councils merged by local government reorganisation don't count
+- Leaves out counties, combined authorities and the GLA, whose regional registers overlap LPA data by design, and government bodies such as Historic England, whose national data is expected to overlap
+- Finds each LPA's files per dataset from `resource_organisation` and `resource_dataset`, for published datasets with two or more LPAs. Files registered to more than one active organisation are left out, because they can't show who supplied a fact
+- Queries `fact_resource` for the entities each organisation has facts for. Redirects are already applied there, so entities that were redirected into one another are included
+- For each conflicting entity, adds its name, reference and current organisation, each organisation's latest file and whether it's still current, any old entities redirected into it, and a `likely_cause` from the dataset's `lookup.csv`:
+    - `redirect from another organisation's entity`
+    - `file registered to an organisation with no lookup for this entity`
+    - `each organisation has a lookup for this entity`
+
+**Output:** [`entities_conflicting_organisations.csv`](https://files.planning.data.gov.uk/reporting/entities_conflicting_organisations.csv)
 
 ---
 
@@ -330,7 +368,7 @@ Counts operational issues logged per day over the last 6 months.
 
 ### plan_timetable_event_date_history.py
 
-Builds an event-date history for every plan-timetable entity from authoritative data, so users can track slippage (dates moving later) and confirm which plan events have held steady.
+Builds an event-date history for every local plan's plan-timetable entities from authoritative data, so users can track slippage (dates moving later) and confirm which plan events have held steady. It also reports how long each plan is taking from Gateway 1 to adoption.
 
 **What it does:**
 
@@ -339,13 +377,16 @@ Builds an event-date history for every plan-timetable entity from authoritative 
 - Joins the `notes` and `actual-date` fields from the same line, so each version of the timetable carries its own context
 - Includes authoritative entities that have no event-date yet (often optional stages that haven't been scheduled)
 - Leaves out plan events owned by MHCLG (`government-organisation:D1342`), which it published on behalf of authorities
-- Adds the reference, organisation, plan and plan-event for each entity
-- Writes the same history in two layouts
+- Works out each plan's `plan_type` by looking up its reference in the `local-plan`, `minerals-plan`, `waste-plan` and `supplementary-plan` datasets
+- Keeps local plans only. Plans found only in the minerals, waste or supplementary plan datasets, county councils, and a reviewed list of individual plans (such as development plan documents) are left out. Combined plans, core strategies and plans of unknown type are kept
+- Adds the reference, organisation, ONS code, plan and plan-event for each entity. Joint planning groups get their members' ONS codes
+- Writes the same history in two layouts, plus a plan-level duration report
 
 **Outputs:**
 
 - [`plan_timetable_event_date_history_long.csv`](https://files.planning.data.gov.uk/reporting/plan_timetable_event_date_history_long.csv) (one row for each entity's first recorded event-date, plus one row for each change)
 - [`plan_timetable_event_date_history_wide.csv`](https://files.planning.data.gov.uk/reporting/plan_timetable_event_date_history_wide.csv) (one row per entity: the first event-date, then a `REVISION` column for each change)
+- [`plan_timetable_plan_duration.csv`](https://files.planning.data.gov.uk/reporting/plan_timetable_plan_duration.csv) (one row per organisation and plan: days from when Gateway 1 actually happened, and from when it was first predicted, to the currently predicted adoption date, and whether each is within 30 months)
 
 ---
 
