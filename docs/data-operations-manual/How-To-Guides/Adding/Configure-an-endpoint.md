@@ -15,6 +15,7 @@ Important fields:
 - `endpoint` \- the endpoint hash
 - `entry-date` \- the date the endpoint record was added
 - `end-date` \- the date from which an endpoint is no longer valid
+- `environment` \- which environments collect the endpoint: blank or `production` for all, `staging` for development and staging, `development` for development only. See [adding an endpoint to specific environments](../Add-an-endpoint-to-specific-environments)
 - `plugin` \- any plugin that is required to successfully collect from an endpoint, e.g. `wfs`, `arcgis`
 - `start-date` \- the date from which an endpoint is valid
 

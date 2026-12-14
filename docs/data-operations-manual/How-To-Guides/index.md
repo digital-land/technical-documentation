@@ -15,6 +15,8 @@ The set of processes are as follows:
 
 • [Adding An Endpoint](Adding/Add-an-endpoint)
 
+• [Adding An Endpoint To Specific Environments](Adding/Add-an-endpoint-to-specific-environments)
+
 • [Configuring An Endpoint](Adding/Configure-an-endpoint)
 
 • [Assigning Entities](Maintaining/Assign-entities)
